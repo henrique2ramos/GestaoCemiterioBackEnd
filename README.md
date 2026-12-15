@@ -1,36 +1,111 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Gestão de Cemitério — Backend
 
-## Getting Started
+API do sistema de gestão de cemitério. Permite consultar e administrar falecidos, quadras e lotes. Foi desenvolvida com Next.js, TypeScript, PostgreSQL e Drizzle ORM; as imagens são armazenadas no Supabase Storage.
 
-First, run the development server:
+## Requisitos
+
+- Node.js e npm
+- Banco de dados PostgreSQL
+- Projeto Supabase com um bucket público chamado `falecidos` para as imagens
+
+## Configuração
+
+1. Instale as dependências:
+
+   ```bash
+   npm install
+   ```
+
+2. Crie o arquivo de ambiente a partir do exemplo:
+
+   ```powershell
+   Copy-Item .env.example .env.local
+   ```
+
+3. Configure as variáveis em `.env.local`:
+
+   | Variável | Descrição |
+   | --- | --- |
+   | `DATABASE_URL` | URL PostgreSQL usada pela aplicação |
+   | `DIRECT_DATABASE_URL` | URL direta do PostgreSQL para migrations; se omitida, usa `DATABASE_URL` |
+   | `AUTH_SECRET` | Segredo usado para assinar os tokens JWT |
+   | `ALLOWED_ORIGINS` | Origens autorizadas, separadas por vírgula |
+   | `SEED_ADMIN_EMAIL` | E-mail da conta administrativa criada pelo seed |
+   | `SEED_ADMIN_PASSWORD` | Senha da conta administrativa; defina antes de executar o seed |
+   | `SUPABASE_URL` | URL do projeto Supabase |
+   | `SUPABASE_SECRET_KEY` | Chave secreta do Supabase, usada somente no servidor |
+
+   Use valores próprios para o ambiente e não compartilhe nem publique `.env.local`. O seed usa credenciais padrão quando `SEED_ADMIN_PASSWORD` não está definida; por segurança, configure uma senha antes de executá-lo, especialmente em produção.
+
+## Banco de dados
+
+Aplique as migrations e crie os dados iniciais:
+
+```bash
+npm run db:migrate
+npm run db:seed
+```
+
+O seed garante a existência das quadras de A a F e cria ou atualiza a conta administrativa conforme as variáveis de ambiente.
+
+Comandos úteis:
+
+```bash
+npm run db:generate # gerar migration a partir das alterações no schema
+npm run db:push     # sincronizar o schema diretamente (desenvolvimento)
+npm run db:studio   # abrir a interface do Drizzle Studio
+```
+
+## Executar
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+A aplicação fica disponível em [http://localhost:3000](http://localhost:3000). Para iniciar em produção, gere o build e execute o servidor:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run build
+npm run start
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## API
 
-## Learn More
+As respostas são JSON. As rotas de consulta são públicas. Para operações de escrita, envie `Authorization: Bearer <token>`; os perfis `ADMIN` e `ATENDENTE` podem escrever. Obtenha o token em `POST /api/login`, enviando e-mail e senha em JSON:
 
-To learn more about Next.js, take a look at the following resources:
+```json
+{
+  "email": "admin@memorial.com",
+  "password": "sua-senha"
+}
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Método | Rota | Acesso | Descrição |
+| --- | --- | --- | --- |
+| `POST` | `/api/login` | Público | Autentica o usuário e retorna um token JWT |
+| `GET` | `/api/falecidos` | Público | Lista falecidos; aceita filtros opcionais `loteId` e `quadraId` |
+| `POST` | `/api/falecidos` | Escrita | Cadastra um falecido |
+| `GET` | `/api/falecidos/:id` | Público | Consulta um falecido |
+| `PUT` | `/api/falecidos/:id` | Escrita | Atualiza um falecido |
+| `DELETE` | `/api/falecidos/:id` | Escrita | Remove um falecido |
+| `GET` | `/api/quadras` | Público | Lista quadras e a quantidade de lotes |
+| `POST` | `/api/quadras` | Escrita | Cadastra uma quadra |
+| `GET` | `/api/quadras/:id` | Público | Consulta uma quadra |
+| `PUT` | `/api/quadras/:id` | Escrita | Atualiza uma quadra |
+| `DELETE` | `/api/quadras/:id` | Escrita | Remove uma quadra |
+| `GET` | `/api/lotes` | Público | Lista lotes; aceita o filtro opcional `quadraId` |
+| `POST` | `/api/lotes` | Escrita | Cadastra um lote |
+| `GET` | `/api/lotes/:id` | Público | Consulta um lote |
+| `PUT` | `/api/lotes/:id` | Escrita | Atualiza um lote |
+| `DELETE` | `/api/lotes/:id` | Escrita | Remove um lote |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+As rotas de falecidos aceitam `application/json` e `multipart/form-data`. No envio multipart, use `imagem` para a imagem principal e repita o campo `galeria` para enviar várias imagens. Os arquivos aceitos são JPG, PNG, WEBP e GIF, com limite de 5 MB por imagem.
 
-## Deploy on Vercel
+Erros da API são retornados em JSON no formato `{ "erro": "..." }`.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Verificações
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm run lint
+npm run typecheck
+```
