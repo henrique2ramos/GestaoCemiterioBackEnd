@@ -94,9 +94,9 @@ As respostas são JSON. As rotas de consulta são públicas. Para operações de
 | `PUT` | `/api/quadras/:id` | Escrita | Atualiza uma quadra |
 | `DELETE` | `/api/quadras/:id` | Escrita | Remove uma quadra |
 | `GET` | `/api/lotes` | Público | Lista lotes; aceita o filtro opcional `quadraId` |
-| `POST` | `/api/lotes` | Escrita | Cadastra um lote |
+| `POST` | `/api/lotes` | Escrita | Cadastra um lote; requer `status` de pagamento em texto |
 | `GET` | `/api/lotes/:id` | Público | Consulta um lote |
-| `PUT` | `/api/lotes/:id` | Escrita | Atualiza um lote |
+| `PUT` | `/api/lotes/:id` | Escrita | Atualiza o número e/ou o `status` de um lote |
 | `DELETE` | `/api/lotes/:id` | Escrita | Remove um lote |
 
 As rotas de falecidos aceitam `application/json` e `multipart/form-data`. No envio multipart, use `imagem` para a imagem principal e repita o campo `galeria` para enviar várias imagens. Os arquivos aceitos são JPG, PNG, WEBP e GIF, com limite de 5 MB por imagem.

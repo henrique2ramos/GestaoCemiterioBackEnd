@@ -9,7 +9,7 @@ import {
 } from "@/lib/auth";
 import { ApiError, toErroResponse } from "@/lib/errors";
 import { exigirUuid } from "@/lib/uuid";
-import { normalizarLote } from "@/lib/validacao";
+import { normalizarLote, normalizarStatusLote } from "@/lib/validacao";
 
 export async function GET(request: NextRequest) {
   try {
@@ -20,6 +20,7 @@ export async function GET(request: NextRequest) {
         id: lotesTable.id,
         quadraId: lotesTable.quadraId,
         numero: lotesTable.numero,
+        status: lotesTable.status,
         quadraNome: quadras.nome,
       })
       .from(lotesTable)
@@ -44,6 +45,7 @@ export async function POST(request: Request) {
     const corpo = (await request.json().catch(() => ({}))) as {
       quadraId?: unknown;
       numero?: unknown;
+      status?: unknown;
     };
 
     const quadraId =
@@ -54,6 +56,7 @@ export async function POST(request: Request) {
     }
 
     const numero = normalizarLote(corpo.numero);
+    const status = normalizarStatusLote(corpo.status);
 
     const [quadra] = await db
       .select({ id: quadras.id })
@@ -80,11 +83,12 @@ export async function POST(request: Request) {
 
     const [lote] = await db
       .insert(lotesTable)
-      .values({ quadraId, numero })
+      .values({ quadraId, numero, status })
       .returning({
         id: lotesTable.id,
         quadraId: lotesTable.quadraId,
         numero: lotesTable.numero,
+        status: lotesTable.status,
       });
 
     return Response.json(lote, { status: 201 });

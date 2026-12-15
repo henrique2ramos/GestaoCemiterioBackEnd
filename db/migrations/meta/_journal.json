@@ -15,6 +15,13 @@
       "when": 1792291288788,
       "tag": "0001_uuid_nativo",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797330856132,
+      "tag": "0002_adiciona_status_lote",
+      "breakpoints": true
     }
   ]
 }

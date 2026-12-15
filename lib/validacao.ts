@@ -31,3 +31,17 @@ export function normalizarLote(value: unknown): string {
 
   return numero;
 }
+
+export function normalizarStatusLote(value: unknown): string {
+  const status = texto(value);
+
+  if (!status) {
+    throw new ApiError(400, "O status do lote é obrigatório.");
+  }
+
+  if (status.length > 50) {
+    throw new ApiError(400, "O status do lote deve ter no máximo 50 caracteres.");
+  }
+
+  return status;
+}
