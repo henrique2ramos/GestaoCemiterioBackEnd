@@ -45,6 +45,7 @@ export const lotes = pgTable(
       .notNull()
       .references(() => quadras.id, { onDelete: "restrict" }),
     numero: varchar("numero", { length: 20 }).notNull(),
+    status: varchar("status", { length: 50 }).notNull().default("PENDENTE"),
   },
   (t) => [uniqueIndex("lotes_quadra_id_numero_key").on(t.quadraId, t.numero)],
 );

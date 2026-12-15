@@ -8,7 +8,7 @@ import {
 } from "@/lib/auth";
 import { ApiError, toErroResponse } from "@/lib/errors";
 import { exigirUuid } from "@/lib/uuid";
-import { normalizarLote } from "@/lib/validacao";
+import { normalizarLote, normalizarStatusLote } from "@/lib/validacao";
 
 export async function GET(
   _request: Request,
@@ -23,6 +23,7 @@ export async function GET(
         id: lotesTable.id,
         quadraId: lotesTable.quadraId,
         numero: lotesTable.numero,
+        status: lotesTable.status,
         quadraNome: quadras.nome,
       })
       .from(lotesTable)
@@ -50,14 +51,26 @@ export async function PUT(
 
     const { id: idBruto } = await ctx.params;
     const id = exigirUuid(idBruto, "Lote");
-    const corpo = (await request.json().catch(() => ({}))) as { numero?: unknown };
-    const numero = normalizarLote(corpo.numero);
+    const corpo = (await request.json().catch(() => ({}))) as {
+      numero?: unknown;
+      status?: unknown;
+    };
+
+    if (corpo.numero === undefined && corpo.status === undefined) {
+      throw new ApiError(400, "Informe o número ou o status do lote.");
+    }
+
+    const numero =
+      corpo.numero === undefined ? undefined : normalizarLote(corpo.numero);
+    const status =
+      corpo.status === undefined ? undefined : normalizarStatusLote(corpo.status);
 
     const [lote] = await db
       .select({
         id: lotesTable.id,
         quadraId: lotesTable.quadraId,
         numero: lotesTable.numero,
+        status: lotesTable.status,
       })
       .from(lotesTable)
       .where(eq(lotesTable.id, id))
@@ -67,33 +80,42 @@ export async function PUT(
       throw new ApiError(404, "Lote não encontrado.");
     }
 
-    if (lote.numero === numero) {
+    if (
+      (numero === undefined || lote.numero === numero) &&
+      (status === undefined || lote.status === status)
+    ) {
       return Response.json(lote);
     }
 
-    const existentes = await db
-      .select({ id: lotesTable.id, numero: lotesTable.numero })
-      .from(lotesTable)
-      .where(eq(lotesTable.quadraId, lote.quadraId));
+    if (numero !== undefined && lote.numero !== numero) {
+      const existentes = await db
+        .select({ id: lotesTable.id, numero: lotesTable.numero })
+        .from(lotesTable)
+        .where(eq(lotesTable.quadraId, lote.quadraId));
 
-    const duplicado = existentes.find(
-      (item) =>
-        item.id !== lote.id &&
-        item.numero.toLowerCase() === numero.toLowerCase(),
-    );
+      const duplicado = existentes.find(
+        (item) =>
+          item.id !== lote.id &&
+          item.numero.toLowerCase() === numero.toLowerCase(),
+      );
 
-    if (duplicado) {
-      throw new ApiError(409, `Já existe o lote ${numero} nesta quadra.`);
+      if (duplicado) {
+        throw new ApiError(409, `Já existe o lote ${numero} nesta quadra.`);
+      }
     }
 
     const [atualizado] = await db
       .update(lotesTable)
-      .set({ numero })
+      .set({
+        ...(numero === undefined ? {} : { numero }),
+        ...(status === undefined ? {} : { status }),
+      })
       .where(eq(lotesTable.id, id))
       .returning({
         id: lotesTable.id,
         quadraId: lotesTable.quadraId,
         numero: lotesTable.numero,
+        status: lotesTable.status,
       });
 
     return Response.json(atualizado);
